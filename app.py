@@ -1034,17 +1034,10 @@ def state_router(message):
         finally:
             conn.close()
     
-app = Flask(__name__)
-
-WEBHOOK_PATH = "/webhook"
-
-
-@app.post(WEBHOOK_PATH)
-def telegram_webhook():
-    json_str = request.get_data().decode("utf-8")
-    update = telebot.types.Update.de_json(json_str)
-    bot.process_new_updates([update])
-    return "OK", 200
+if __name__ == '__main__':
+    create_tables()
+    print("Running .....")
+    bot.polling(none_stop=True)
 
 
 @app.get("/")
