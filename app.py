@@ -12,7 +12,7 @@ from flask import Flask, request
 load_dotenv()
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
-DB_URI = postgresql://neondb_owner:npg_RICnT3wkx0Lc@ep-ancient-mountain-bkch7uo3-pooler.c-2.ap-southeast-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+DB_URI = os.environ.get("DB_URI")
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
 
