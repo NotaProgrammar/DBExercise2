@@ -1033,11 +1033,6 @@ def state_router(message):
             bot.send_message(chat_id, f"Error: {e}", reply_markup=main_menu())
         finally:
             conn.close()
-
-
-if __name__ == "__main__":
-    create_tables()
-    print("Bot is running...")
     
 app = Flask(__name__)
 
