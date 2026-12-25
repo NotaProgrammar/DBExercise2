@@ -7,6 +7,7 @@ import psycopg2
 from psycopg2 import Error
 import telebot
 from telebot import types
+from flask import Flask, request
 
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
@@ -1037,4 +1038,20 @@ def state_router(message):
 if __name__ == "__main__":
     create_tables()
     print("Bot is running...")
-    bot.polling(none_stop=True)
+    
+app = Flask(__name__)
+
+WEBHOOK_PATH = "/webhook"
+
+
+@app.post(WEBHOOK_PATH)
+def telegram_webhook():
+    json_str = request.get_data().decode("utf-8")
+    update = telebot.types.Update.de_json(json_str)
+    bot.process_new_updates([update])
+    return "OK", 200
+
+
+@app.get("/")
+def healthcheck():
+    return "Bot is running", 200
