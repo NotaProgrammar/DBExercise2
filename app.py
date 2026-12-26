@@ -5,12 +5,8 @@ from functools import wraps
 
 import psycopg2
 from psycopg2 import Error
-from dotenv import load_dotenv
-from flask import Flask, request
 import telebot
 from telebot import types
-
-load_dotenv()
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 DB_URI = os.environ.get("DB_URI", "").strip()
@@ -934,21 +930,7 @@ def state_router(message):
             conn.close()
 
 
-@app.get("/")
-def healthcheck():
-    return "OK", 200
-
-
-@app.post("/webhook")
-def telegram_webhook():
-    if not BOT_TOKEN:
-        return "BOT_TOKEN is not configured", 500
-    if WEBHOOK_SECRET:
-        header_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
-        if header_secret != WEBHOOK_SECRET:
-            return "Forbidden", 403
-
-    json_str = request.get_data().decode("utf-8")
-    update = types.Update.de_json(json_str)
-    bot.process_new_updates([update])
-    return "OK", 200
+if __name__ == '__main__':
+    create_tables()
+    print("Running .....")
+    bot.polling(none_stop=True)
