@@ -2,19 +2,28 @@ import hashlib
 import os
 from datetime import datetime, date
 from functools import wraps
+
 import psycopg2
 from psycopg2 import Error
+from dotenv import load_dotenv
+from flask import Flask, request
 import telebot
 from telebot import types
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN")
-DB_URI = os.environ.get("DB_URI")
+load_dotenv()
 
-bot = telebot.TeleBot(BOT_TOKEN)
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+DB_URI = os.environ.get("DB_URI", "").strip()
+WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "").strip()
+
+bot = telebot.TeleBot(BOT_TOKEN or "MISSING_TOKEN", threaded=False)
+
+app = Flask(__name__)
 
 # In-memory session and workflow state keyed by Telegram chat_id
 user_sessions = {}
 user_states = {}
+_tables_initialized = False
 
 
 def hash_password(password: str) -> str:
@@ -22,6 +31,9 @@ def hash_password(password: str) -> str:
 
 
 def get_db_connection():
+    if not DB_URI:
+        print("Database connection error: DB_URI is not set.")
+        return None
     try:
         return psycopg2.connect(DB_URI)
     except Error as e:
@@ -50,6 +62,9 @@ def login_required(func):
 
 
 def create_tables():
+    global _tables_initialized
+    if _tables_initialized:
+        return
     conn = get_db_connection()
     if conn is None:
         return
@@ -151,6 +166,7 @@ def create_tables():
         """)
         conn.commit()
         cur.close()
+        _tables_initialized = True
     except Error as e:
         print(f"Table creation error: {e}")
     finally:
@@ -912,8 +928,7 @@ def state_router(message):
             return
         lines = ["Search Results:"]
         for bid, title, topic, status, shelf_name, owner_username in rows:
-            lines.append(
-                f"- ID {bid}: {title} | Topic: {topic} | Shelf: {shelf_name} | Owner: {owner_username} | {status}")
+            lines.append(f"- ID {bid}: {title} | Topic: {topic} | Shelf: {shelf_name} | Owner: {owner_username} | {status}")
         bot.send_message(chat_id, "\n".join(lines), reply_markup=main_menu())
 
     # Request book
@@ -1031,7 +1046,21 @@ def state_router(message):
             conn.close()
 
 
-if __name__ == '__main__':
-    create_tables()
-    print("Running .....")
-    bot.polling(none_stop=True)
+@app.get("/")
+def healthcheck():
+    return "OK", 200
+
+
+@app.post("/webhook")
+def telegram_webhook():
+    if not BOT_TOKEN:
+        return "BOT_TOKEN is not configured", 500
+    if WEBHOOK_SECRET:
+        header_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+        if header_secret != WEBHOOK_SECRET:
+            return "Forbidden", 403
+
+    json_str = request.get_data().decode("utf-8")
+    update = types.Update.de_json(json_str)
+    bot.process_new_updates([update])
+    return "OK", 200
