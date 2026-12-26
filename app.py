@@ -7,14 +7,12 @@ import psycopg2
 from psycopg2 import Error
 import telebot
 from telebot import types
-from flask import Flask, request
 
 load_dotenv()
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 DB_URI = os.environ.get("DB_URI")
-ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
+
 
 bot = telebot.TeleBot(BOT_TOKEN)
 
@@ -918,7 +916,8 @@ def state_router(message):
             return
         lines = ["Search Results:"]
         for bid, title, topic, status, shelf_name, owner_username in rows:
-            lines.append(f"- ID {bid}: {title} | Topic: {topic} | Shelf: {shelf_name} | Owner: {owner_username} | {status}")
+            lines.append(
+                f"- ID {bid}: {title} | Topic: {topic} | Shelf: {shelf_name} | Owner: {owner_username} | {status}")
         bot.send_message(chat_id, "\n".join(lines), reply_markup=main_menu())
 
     # Request book
@@ -1034,20 +1033,9 @@ def state_router(message):
             bot.send_message(chat_id, f"Error: {e}", reply_markup=main_menu())
         finally:
             conn.close()
-    
-app = Flask(__name__)
-
-WEBHOOK_PATH = "/webhook"
 
 
-@app.post(WEBHOOK_PATH)
-def telegram_webhook():
-    json_str = request.get_data().decode("utf-8")
-    update = telebot.types.Update.de_json(json_str)
-    bot.process_new_updates([update])
-    return "OK", 200
-
-
-@app.get("/")
-def healthcheck():
-    return "Bot is running", 200
+if __name__ == '__main__':
+    create_tables()
+    print("Running .....")
+    bot.polling(none_stop=True)
