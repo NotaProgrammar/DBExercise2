@@ -10,11 +10,9 @@ from telebot import types
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 DB_URI = os.environ.get("DB_URI", "").strip()
-WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "").strip()
 
 bot = telebot.TeleBot(BOT_TOKEN or "MISSING_TOKEN", threaded=False)
 
-app = Flask(__name__)
 
 # In-memory session and workflow state keyed by Telegram chat_id
 user_sessions = {}
@@ -931,6 +929,6 @@ def state_router(message):
 
 
 if __name__ == '__main__':
-    create_tables()
     print("Running .....")
+    bot.remove_webhook()
     bot.polling(none_stop=True)
