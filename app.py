@@ -2,17 +2,13 @@ import hashlib
 import os
 from datetime import datetime, date
 from functools import wraps
-from dotenv import load_dotenv
 import psycopg2
 from psycopg2 import Error
 import telebot
 from telebot import types
 
-load_dotenv()
-
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 DB_URI = os.environ.get("DB_URI")
-
 
 bot = telebot.TeleBot(BOT_TOKEN)
 
